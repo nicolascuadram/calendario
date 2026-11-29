@@ -10,7 +10,7 @@ Todo vive en [index.html](index.html). Basta con abrirlo en el navegador (requie
   - Navegación por botones (`‹`, `›`, **Hoy**), selectores de mes/año y teclado completo.
   - Feriados marcados con color, ícono de bandera y etiqueta visible en escritorio; fines de semana diferenciados.
   - Fecha seleccionada sincronizada en la URL (`#YYYY-MM-DD`) para compartir un día específico.
-- **Día seleccionado:** fecha larga, tipo de día (Feriado con detalle, Fin de semana o Día hábil) y santoral.
+- **Día seleccionado:** fecha larga, tipo de día (Día hábil, Día de semana si es feriado, o Fin de semana), insignia de feriado unificada (p. ej. «Feriado civil» o «Feriado civil e irrenunciable») con su nombre, o «Sin feriado», y santoral.
 - **Próximos feriados:** los 5 siguientes feriados desde hoy (cruzando al año siguiente si hace falta), clicables para saltar al día en el calendario.
 - **Clima:** resumen en la cabecera y tarjeta con temperatura, condición, humedad, ciudad, hora del reporte y estación.
 - **Tema claro y oscuro:** sigue la preferencia del sistema por defecto e incluye un botón (sol/luna) para alternarlo manualmente.

@@ -1105,11 +1105,6 @@
                 grid-template-columns: minmax(0, 1fr);
             }
 
-            .tarjeta-dia-seleccionado {
-                position: sticky;
-                top: 16px;
-            }
-
             .tarjeta-clima {
                 grid-column: auto;
             }
@@ -1934,32 +1929,33 @@
                 dom.diaBadges.textContent = '';
                 dom.esferiado.hidden = false;
 
+                // Tipo de día: siempre visible (no depende de los datos de feriados)
+                if (esFinDeSemana(fecha)) {
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-fds', 'Fin de semana'));
+                } else {
+                    // En feriado se usa "Día de semana" para no contradecir al badge de feriado
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-habil', feriado ? 'Día de semana' : 'Día hábil'));
+                }
+
                 if (feriado) {
+                    // Un solo badge: "Feriado civil", "Feriado civil e irrenunciable", etc.
+                    const detalle = (feriado.extra || feriado.tipo || '').trim();
+                    const etiquetaFeriado = !detalle
+                        ? 'Feriado'
+                        : (/^feriado/i.test(detalle) ? detalle : 'Feriado ' + detalle.toLowerCase());
                     const badgeF = crearEl('span', 'badge badge-feriado');
                     badgeF.appendChild(crearIconoBandera());
-                    badgeF.appendChild(document.createTextNode('Feriado'));
+                    badgeF.appendChild(document.createTextNode(etiquetaFeriado));
                     dom.diaBadges.appendChild(badgeF);
-
-                    const detalleTipo = feriado.extra || feriado.tipo;
-                    if (detalleTipo) {
-                        dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', detalleTipo));
-                    }
                     dom.esferiado.textContent = feriado.motivo;
                 } else if (estado.aniosEnCarga.has(anio)) {
-                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Consultando'));
                     dom.esferiado.textContent = 'Cargando información de feriados…';
                 } else if (estado.aniosFallidos.has(anio) && !estado.aniosCargados.has(anio)) {
-                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Sin conexión'));
                     dom.esferiado.textContent = 'No se pudo cargar la información de feriados para ' + anio;
                 } else if (!estado.aniosCargados.get(anio)) {
-                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Sin datos'));
                     dom.esferiado.textContent = 'Sin información de feriados para este año';
-                } else if (esFinDeSemana(fecha)) {
-                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-fds', 'Fin de semana'));
-                    dom.esferiado.textContent = 'Fin de semana';
                 } else {
-                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-habil', 'Día hábil'));
-                    dom.esferiado.textContent = 'Día hábil';
+                    dom.esferiado.textContent = 'Sin feriado';
                 }
 
                 dom.santoralReintentar.textContent = '';
