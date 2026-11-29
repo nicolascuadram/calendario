@@ -2,196 +2,1324 @@
 <html lang="es">
 
 <head>
-    <title>Información Calendario</title>
     <meta charset="utf-8">
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.min.css"
-        integrity="sha384-zR/jkclV8JzpZv6ONtyAg2c/SJQRL8k3ZYyDf2O9XGHO16FV9l6/kEdN4IGkspLj" crossorigin="anonymous">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
-        integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs"
-        crossorigin="anonymous"></script>
-    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"
-        integrity="sha384-SStJQoPipVtHHnIgUfDI+jTAbSyU+HMbhwt2XRRNpLIRFg9VguopT6Y4+cdOlkqg"
-        crossorigin="anonymous"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Calendario de Chile con feriados por año, santoral diario e información del clima.">
+    <title>Calendario — Feriados, Santoral y Clima</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('calendario:tema');
+                if (t === 'dark' || t === 'light') {
+                    document.documentElement.dataset.theme = t;
+                }
+            } catch (e) { /* sin almacenamiento */ }
+        })();
+    </script>
     <style>
+        /* ===============================================================
+           Tokens de diseño (Tema claro por defecto + oscuro automático)
+           =============================================================== */
+        :root {
+            color-scheme: light;
+            --bg-pagina: #f1f5f9;
+            --bg-superficie: #ffffff;
+            --bg-sutil: #f8fafc;
+            --bg-hover: #e2e8f0;
+            --bg-fds: #f1f5f9;
+            --bg-otro-mes: #f8fafc;
+
+            --texto: #0f172a;
+            --texto-sec: #475569;
+            --texto-otro-mes: #64748b;
+
+            --borde: #dbe3ee;
+            --borde-ctrl: #64748b;
+
+            --primario: #1d4ed8;
+            --primario-hover: #1e40af;
+            --primario-suave: #dbeafe;
+            --primario-texto: #1d4ed8;
+            --sobre-primario: #ffffff;
+
+            --feriado-bg: #fef2f2;
+            --feriado-bg-hover: #fee2e2;
+            --feriado-chip-bg: #fee2e2;
+            --feriado-texto: #991b1b;
+            --feriado-badge-bg: #b91c1c;
+            --feriado-badge-texto: #ffffff;
+            --feriado-borde: #fca5a5;
+
+            --habil-bg: #dcfce7;
+            --habil-texto: #0f5132;
+
+            --fds-badge-bg: #e2e8f0;
+            --fds-badge-texto: #334155;
+
+            --esqueleto-a: #e2e8f0;
+            --esqueleto-b: #f1f5f9;
+
+            --sombra-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+            --sombra-md: 0 4px 16px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
+
+            --radio-sm: 8px;
+            --radio-md: 12px;
+            --radio-lg: 16px;
+            --radio-pill: 999px;
+
+            --foco: #1d4ed8;
+            --transicion: 150ms ease;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg-pagina: #0b1120;
+                --bg-superficie: #111827;
+                --bg-sutil: #162032;
+                --bg-hover: #1f2d45;
+                --bg-fds: #1a2335;
+                --bg-otro-mes: #0d1424;
+
+                --texto: #f1f5f9;
+                --texto-sec: #94a3b8;
+                --texto-otro-mes: #7c8ea6;
+
+                --borde: #243247;
+                --borde-ctrl: #5c708a;
+
+                --primario: #2563eb;
+                --primario-hover: #1d4ed8;
+                --primario-suave: #172a4f;
+                --primario-texto: #60a5fa;
+                --sobre-primario: #ffffff;
+
+                --feriado-bg: #3b151a;
+                --feriado-bg-hover: #4d1b22;
+                --feriado-chip-bg: #5c1d24;
+                --feriado-texto: #fecaca;
+                --feriado-badge-bg: #b91c1c;
+                --feriado-badge-texto: #ffffff;
+                --feriado-borde: #991b1b;
+
+                --habil-bg: #143326;
+                --habil-texto: #bbf7d0;
+
+                --fds-badge-bg: #1e293b;
+                --fds-badge-texto: #cbd5e1;
+
+                --esqueleto-a: #1e293b;
+                --esqueleto-b: #2a3950;
+
+                --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+                --sombra-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+
+                --foco: #60a5fa;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg-pagina: #0b1120;
+            --bg-superficie: #111827;
+            --bg-sutil: #162032;
+            --bg-hover: #1f2d45;
+            --bg-fds: #1a2335;
+            --bg-otro-mes: #0d1424;
+
+            --texto: #f1f5f9;
+            --texto-sec: #94a3b8;
+            --texto-otro-mes: #7c8ea6;
+
+            --borde: #243247;
+            --borde-ctrl: #5c708a;
+
+            --primario: #2563eb;
+            --primario-hover: #1d4ed8;
+            --primario-suave: #172a4f;
+            --primario-texto: #60a5fa;
+            --sobre-primario: #ffffff;
+
+            --feriado-bg: #3b151a;
+            --feriado-bg-hover: #4d1b22;
+            --feriado-chip-bg: #5c1d24;
+            --feriado-texto: #fecaca;
+            --feriado-badge-bg: #b91c1c;
+            --feriado-badge-texto: #ffffff;
+            --feriado-borde: #991b1b;
+
+            --habil-bg: #143326;
+            --habil-texto: #bbf7d0;
+
+            --fds-badge-bg: #1e293b;
+            --fds-badge-texto: #cbd5e1;
+
+            --esqueleto-a: #1e293b;
+            --esqueleto-b: #2a3950;
+
+            --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+            --sombra-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+
+            --foco: #60a5fa;
+        }
+
+        /* ===============================================================
+           Base y utilidades
+           =============================================================== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 100%;
+            -webkit-text-size-adjust: 100%;
+        }
+
         body {
-            font-family: "Roboto", sans-serif;
             margin: 0;
-            padding: 20px;
-            background-color: #f0f0f0;
+            font-family: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg-pagina);
+            color: var(--texto);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        .feriado {
-            background-color: red;
+        button,
+        select {
+            font: inherit;
+            color: inherit;
         }
 
-        .feriado a {
-            background-color: red;
+        :focus-visible {
+            outline: 3px solid var(--foco);
+            outline-offset: 2px;
         }
 
-        #esferiado {
-            font-weight: bolder;
-            color: green;
+        [hidden] {
+            display: none !important;
         }
 
-        b {
-            color: red;
-            font-style: italic;
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
         }
 
-        .contenedor-principal {
-            width: 95%;
+        .saltar-contenido {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            z-index: 100;
+            padding: 12px 18px;
+            background: var(--primario);
+            color: var(--sobre-primario);
+            font-weight: 500;
+            text-decoration: none;
+            border-radius: 0 0 var(--radio-sm) 0;
+        }
+
+        .saltar-contenido:focus {
+            left: 0;
+        }
+
+        .aviso-noscript {
+            max-width: 1320px;
+            margin: 16px auto;
+            padding: 14px 18px;
+            background: var(--feriado-bg);
+            color: var(--feriado-texto);
+            border: 1px solid var(--feriado-borde);
+            border-radius: var(--radio-md);
+        }
+
+        /* ===============================================================
+           Contenedor y Cabecera
+           =============================================================== */
+        .app {
+            width: 100%;
+            max-width: 1360px;
             margin: 0 auto;
+            padding: 12px;
         }
 
-        .fila {
+        .cabecera {
             display: flex;
-            margin-bottom: 20px;
-            gap: 30px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 14px;
+            margin-bottom: 16px;
         }
 
-        .columna {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .izquierda {
-            flex: 3;
-        }
-
-        .derecha {
-            flex: 1;
-        }
-
-        .informacion-dia {
-            background-color: #f5f5f5;
-            padding: 20px;
-            border-radius: 8px;
-            width: 100%;
-            display: flex;
-            justify-content: flex-start;
-            align-items: flex-start;
-            gap: 80px;
-        }
-
-        .informacion-dia p {
-            font-size: 20px;
-            margin: 10px 0;
-        }
-
-        .contenedor-calendario {
-            background-color: #eef6ff;
-            padding: 20px;
-            border-radius: 8px;
-            height: 100%;
-        }
-
-        #calendario {
-            font-size: 120%;
-            width: 100%;
-        }
-
-        #clima {
-            background-color: #e0f7fa;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
-
-        #clima p {
-            margin: 5px 0;
+        .cabecera h1 {
+            margin: 0;
+            font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
             line-height: 1.2;
         }
 
-        #lista-feriados {
-            background-color: #fff3e0;
-            padding: 15px;
-            border-radius: 8px;
-            flex-grow: 1;
-            max-height: 300px;
-            overflow-y: auto;
+        .cabecera-acciones {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
         }
 
-        .temperatura-actual {
-            font-size: 24px;
-            font-weight: bold;
-            margin: 5px 0;
+        .pildora-hoy {
+            order: 3;
+            flex-basis: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 2px 6px;
+            padding: 8px 14px;
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-md);
+            box-shadow: var(--sombra-sm);
+            font-size: 0.875rem;
+            color: var(--texto);
+            max-width: 100%;
         }
 
-        .info-clima {
+        .pildora-hoy strong {
+            font-weight: 500;
+            color: var(--primario-texto);
+        }
+
+        .pildora-sep {
+            display: none;
+            color: var(--texto-sec);
+        }
+
+        .pildora-santoral {
+            flex-basis: 100%;
+            color: var(--texto-sec);
+        }
+
+        .chip-clima {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            min-height: 44px;
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-pill);
+            box-shadow: var(--sombra-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--texto);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .chip-clima svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            color: var(--primario-texto);
+        }
+
+        .chip-clima-cond {
+            display: none;
+            font-weight: 400;
+            color: var(--texto-sec);
+        }
+
+        .btn-tema {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde-ctrl);
+            border-radius: var(--radio-pill);
+            box-shadow: var(--sombra-sm);
+            color: var(--texto);
+            cursor: pointer;
+            transition: background-color var(--transicion), border-color var(--transicion), transform var(--transicion);
+            flex-shrink: 0;
+        }
+
+        .btn-tema:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-tema:active {
+            transform: scale(0.95);
+        }
+
+        .btn-tema svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* ===============================================================
+           Layout principal (Mobile-first -> Tablet -> Escritorio)
+           =============================================================== */
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .panel-lateral {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .tarjeta {
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-lg);
+            box-shadow: var(--sombra-md);
+            padding: 16px;
+            min-width: 0;
+        }
+
+        .tarjeta-titulo {
+            margin: 0 0 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--texto);
+        }
+
+        /* ===============================================================
+           Calendario (Componente principal)
+           =============================================================== */
+        .tarjeta-calendario {
+            padding: 14px 10px 16px;
+        }
+
+        .cal-barra {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding: 0 4px;
+        }
+
+        .cal-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-icono,
+        .btn-secundario {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde-ctrl);
+            border-radius: var(--radio-sm);
+            color: var(--texto);
+            cursor: pointer;
+            transition: background-color var(--transicion), border-color var(--transicion);
+        }
+
+        .btn-icono {
+            width: 44px;
+            padding: 0;
+        }
+
+        .btn-secundario {
+            padding: 0 14px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .btn-icono:hover,
+        .btn-secundario:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-icono svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .cal-mes-titulo {
+            margin: 0;
+            font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--texto);
+            order: -1;
+            width: 100%;
+        }
+
+        .cal-selectores {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .cal-select {
+            min-height: 44px;
+            padding: 0 28px 0 12px;
+            background-color: var(--bg-superficie);
+            border: 1px solid var(--borde-ctrl);
+            border-radius: var(--radio-sm);
+            color: var(--texto);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .cal-select:hover {
+            background-color: var(--bg-sutil);
+        }
+
+        /* Grilla del calendario */
+        .cal-grilla {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 3px;
+            table-layout: fixed;
+        }
+
+        .cal-grilla thead th {
+            padding: 6px 2px 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--texto-sec);
+            text-align: center;
+        }
+
+        .cal-grilla thead th.col-fds {
+            color: var(--texto-sec);
+        }
+
+        .dia-largo {
+            display: none;
+        }
+
+        .cal-grilla tbody.animando {
+            animation: calEntrada 160ms ease-out;
+        }
+
+        @keyframes calEntrada {
+            from {
+                opacity: 0.35;
+                transform: translateY(3px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .cal-grilla td {
+            padding: 0;
+            vertical-align: top;
+        }
+
+        .cal-dia {
+            position: relative;
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 44px;
+            padding: 4px 2px;
+            background: var(--bg-superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-sm);
+            color: var(--texto);
+            cursor: pointer;
+            text-align: left;
+            transition: background-color var(--transicion), border-color var(--transicion), box-shadow var(--transicion);
         }
 
-        .feriado-item {
-            padding: 6px;
-            border-bottom: 1px solid #ddd;
+        .cal-dia:hover {
+            background: var(--bg-hover);
+            border-color: var(--borde-ctrl);
+        }
+
+        .cal-dia.es-fds {
+            background: var(--bg-fds);
+        }
+
+        .cal-dia.es-fds:hover {
+            background: var(--bg-hover);
+        }
+
+        .cal-dia.es-otro-mes {
+            background: var(--bg-otro-mes);
+            color: var(--texto-otro-mes);
+        }
+
+        .cal-dia.es-otro-mes:hover {
+            background: var(--bg-hover);
+            color: var(--texto);
+        }
+
+        .cal-dia.es-feriado {
+            background: var(--feriado-bg);
+            border-color: var(--feriado-borde);
+            color: var(--feriado-texto);
+        }
+
+        .cal-dia.es-feriado:hover {
+            background: var(--feriado-bg-hover);
+        }
+
+        .cal-dia.es-feriado.es-otro-mes {
+            border-style: dashed;
+        }
+
+        .cal-dia.es-hoy {
+            box-shadow: inset 0 0 0 2px var(--primario);
+            border-color: var(--primario);
+        }
+
+        .cal-dia.es-hoy .cal-num {
+            color: var(--primario-texto);
+            font-weight: 700;
+        }
+
+        .cal-dia.es-seleccionado {
+            background: var(--primario);
+            border-color: var(--primario);
+            color: var(--sobre-primario);
+            box-shadow: 0 2px 8px rgba(29, 78, 216, 0.35);
+        }
+
+        .cal-dia.es-seleccionado:hover {
+            background: var(--primario-hover);
+            border-color: var(--primario-hover);
+        }
+
+        .cal-dia.es-seleccionado .cal-num,
+        .cal-dia.es-seleccionado .cal-bandera {
+            color: var(--sobre-primario);
+        }
+
+        .cal-dia.es-seleccionado.es-hoy {
+            box-shadow: inset 0 0 0 2px var(--sobre-primario), 0 0 0 2px var(--primario);
+        }
+
+        .cal-dia-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            width: 100%;
+        }
+
+        .cal-num {
+            font-size: 0.95rem;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .cal-bandera {
+            width: 12px;
+            height: 12px;
+            flex-shrink: 0;
+            color: var(--feriado-texto);
+        }
+
+        .cal-feriado-etiqueta {
+            display: none;
+        }
+
+        /* Leyenda */
+        .cal-leyenda {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 18px;
+            margin-top: 14px;
+            padding: 12px 4px 0;
+            border-top: 1px solid var(--borde);
+            font-size: 0.82rem;
+            color: var(--texto-sec);
+        }
+
+        .leyenda-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .leyenda-muestra {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .leyenda-feriado {
+            background: var(--feriado-bg);
+            border: 1px solid var(--feriado-borde);
+            color: var(--feriado-texto);
+        }
+
+        .leyenda-feriado svg {
+            width: 11px;
+            height: 11px;
+        }
+
+        .leyenda-fds {
+            background: var(--bg-fds);
+            border: 1px solid var(--borde-ctrl);
+        }
+
+        .leyenda-hoy {
+            background: var(--bg-superficie);
+            border: 2px solid var(--primario);
+            border-radius: 50%;
+        }
+
+        .leyenda-sel {
+            background: var(--primario);
+            border: 1px solid var(--primario);
+        }
+
+        /* ===============================================================
+           Tarjeta: Día seleccionado
+           =============================================================== */
+        .dia-fecha-larga {
+            margin: 0 0 12px;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--texto-sec);
+        }
+
+        .badges-fila {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: var(--radio-pill);
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .badge svg {
+            width: 13px;
+            height: 13px;
+        }
+
+        .badge-feriado {
+            background: var(--feriado-badge-bg);
+            color: var(--feriado-badge-texto);
+        }
+
+        .badge-habil {
+            background: var(--habil-bg);
+            color: var(--habil-texto);
+        }
+
+        .badge-fds {
+            background: var(--fds-badge-bg);
+            color: var(--fds-badge-texto);
+        }
+
+        .badge-extra {
+            background: var(--bg-sutil);
+            border: 1px solid var(--borde);
+            color: var(--texto-sec);
+            font-weight: 500;
+        }
+
+        .dia-motivo {
+            margin: 0 0 14px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--texto);
+        }
+
+        .dia-detalle-bloque {
+            padding-top: 12px;
+            border-top: 1px solid var(--borde);
+        }
+
+        .etiqueta-campo {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--texto-sec);
             margin-bottom: 3px;
         }
 
-        .feriado-fecha {
-            font-weight: bold;
-            color: #e53935;
+        .dia-santoral-texto {
+            margin: 0;
+            font-size: 0.96rem;
+            color: var(--texto);
         }
 
-        .feriado-motivo {
-            margin-top: 2px;
-            font-size: 14px;
+        /* ===============================================================
+           Tarjeta: Próximos feriados
+           =============================================================== */
+        .lista-feriados {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
 
-        .ui-datepicker table {
+        .feriado-proximo {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 2px 12px;
+            align-items: center;
             width: 100%;
-            font-size: 0.9em;
+            min-height: 44px;
+            padding: 8px 10px;
+            background: var(--bg-sutil);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-sm);
+            text-align: left;
+            cursor: pointer;
+            transition: background-color var(--transicion), border-color var(--transicion);
+        }
+
+        .feriado-proximo:hover {
+            background: var(--feriado-bg);
+            border-color: var(--feriado-borde);
+        }
+
+        .feriado-prox-fecha {
+            grid-row: span 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 52px;
+            padding: 4px 6px;
+            background: var(--feriado-chip-bg);
+            color: var(--feriado-texto);
+            border-radius: 6px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-align: center;
+        }
+
+        .feriado-prox-dia {
+            font-size: 1rem;
+        }
+
+        .feriado-prox-mes {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .feriado-prox-titulo {
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: var(--texto);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .feriado-prox-meta {
+            font-size: 0.8rem;
+            color: var(--texto-sec);
+        }
+
+        /* ===============================================================
+           Tarjeta: Clima
+           =============================================================== */
+        .clima-cabecera {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .clima-temp {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            color: var(--texto);
+        }
+
+        .clima-condicion {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--texto-sec);
+        }
+
+        .clima-datos {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 12px;
+            margin: 0;
+            padding-top: 10px;
+            border-top: 1px solid var(--borde);
+            font-size: 0.86rem;
+        }
+
+        .clima-datos dt {
+            color: var(--texto-sec);
+            font-size: 0.76rem;
+            font-weight: 500;
+        }
+
+        .clima-datos dd {
+            margin: 0;
+            font-weight: 500;
+            color: var(--texto);
+        }
+
+        /* ===============================================================
+           Estados: esqueleto y error con Reintentar
+           =============================================================== */
+        .esqueleto-grupo {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .esqueleto {
+            height: 16px;
+            border-radius: 6px;
+            background: linear-gradient(90deg, var(--esqueleto-a) 25%, var(--esqueleto-b) 50%, var(--esqueleto-a) 75%);
+            background-size: 200% 100%;
+            animation: esqueletoBrillo 1.4s infinite linear;
+        }
+
+        .esqueleto.alto {
+            height: 44px;
+            border-radius: var(--radio-sm);
+        }
+
+        .esqueleto.corto {
+            width: 55%;
+        }
+
+        @keyframes esqueletoBrillo {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        .estado-error {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--bg-sutil);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio-sm);
+            font-size: 0.9rem;
+            color: var(--texto-sec);
+        }
+
+        .estado-error p {
+            margin: 0;
+        }
+
+        .btn-reintentar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0 14px;
+            background: var(--primario);
+            color: var(--sobre-primario);
+            border: 1px solid var(--primario);
+            border-radius: var(--radio-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color var(--transicion);
+        }
+
+        .btn-reintentar:hover {
+            background: var(--primario-hover);
+        }
+
+        /* ===============================================================
+           Puntos de quiebre responsivos
+           =============================================================== */
+        @media (min-width: 480px) {
+            .app {
+                padding: 16px 20px 24px;
+            }
+
+            .dia-corto {
+                display: none;
+            }
+
+            .dia-largo {
+                display: inline;
+            }
+
+            .cal-grilla {
+                border-spacing: 5px;
+            }
+
+            .tarjeta-calendario {
+                padding: 18px 16px 16px;
+            }
+        }
+
+        @media (min-width: 640px) {
+            .pildora-hoy {
+                border-radius: var(--radio-pill);
+                padding: 6px 14px;
+            }
+
+            .pildora-sep {
+                display: inline;
+            }
+
+            .pildora-santoral {
+                flex-basis: auto;
+            }
+
+            .chip-clima-cond {
+                display: inline;
+            }
+
+            .cal-mes-titulo {
+                order: 0;
+                width: auto;
+                margin-right: auto;
+                margin-left: 6px;
+            }
+
+            .cal-dia {
+                align-items: flex-start;
+                justify-content: flex-start;
+                min-height: 82px;
+                padding: 7px 8px;
+            }
+
+            .cal-dia-top {
+                justify-content: space-between;
+            }
+
+            .cal-bandera {
+                width: 14px;
+                height: 14px;
+            }
+
+            .cal-feriado-etiqueta {
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                margin-top: auto;
+                padding: 2px 6px;
+                width: 100%;
+                border-radius: 5px;
+                background: var(--feriado-chip-bg);
+                color: var(--feriado-texto);
+                font-size: 0.72rem;
+                font-weight: 500;
+                line-height: 1.25;
+                word-break: break-word;
+            }
+
+            .cal-dia.es-seleccionado .cal-feriado-etiqueta {
+                background: rgba(15, 23, 42, 0.38);
+                color: var(--sobre-primario);
+            }
+
+            .panel-lateral {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .tarjeta-clima {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .app {
+                padding: 22px 28px 32px;
+            }
+
+            .cabecera {
+                flex-wrap: nowrap;
+                margin-bottom: 20px;
+            }
+
+            .pildora-hoy {
+                order: 0;
+                flex-basis: auto;
+                display: inline-flex;
+            }
+
+            .layout {
+                grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+                gap: 20px;
+            }
+
+            .panel-lateral {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .tarjeta-dia-seleccionado {
+                position: sticky;
+                top: 16px;
+            }
+
+            .tarjeta-clima {
+                grid-column: auto;
+            }
+
+            .tarjeta {
+                padding: 20px;
+            }
+
+            .cal-dia {
+                min-height: 92px;
+                padding: 8px 9px;
+            }
+
+            .cal-grilla {
+                border-spacing: 6px;
+            }
+        }
+
+        /* ===============================================================
+           Preferencias de accesibilidad: movimiento reducido y alto contraste
+           =============================================================== */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        @media (forced-colors: active) {
+            .tarjeta,
+            .cal-dia,
+            .btn-icono,
+            .btn-secundario,
+            .btn-tema,
+            .cal-select,
+            .feriado-proximo,
+            .badge {
+                border: 1px solid CanvasText;
+            }
+
+            .cal-dia.es-feriado {
+                border: 2px dashed CanvasText;
+            }
+
+            .cal-dia.es-hoy {
+                outline: 2px solid Highlight;
+                outline-offset: -3px;
+            }
+
+            .cal-dia.es-seleccionado {
+                background: Highlight;
+                color: HighlightText;
+                forced-color-adjust: none;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="contenedor-principal">
+    <a class="saltar-contenido" href="#contenido-principal">Saltar al contenido principal</a>
 
-        <div class="fila">
-
-            <div class="columna izquierda">
-                <div class="contenedor-calendario">
-                    <h3>Calendario</h3>
-                    <div id="calendario"></div>
-                </div>
-            </div>
-
-            <div class="columna derecha">
-
-                <div id="clima">
-                    <h3>Información del Clima</h3>
-                    <div id="info-clima" class="info-clima">
-                        <p>Cargando información del clima...</p>
-                    </div>
-                </div>
-
-                <div id="lista-feriados">
-                    <h3>Listado de Feriados</h3>
-                    <div id="feriados-contenedor">
-                        <p>Cargando listado de feriados...</p>
-                    </div>
-                </div>
-
-            </div>
+    <noscript>
+        <div class="aviso-noscript">
+            Esta página necesita JavaScript para mostrar el calendario, los feriados, el santoral y el clima.
         </div>
+    </noscript>
 
-        <div class="informacion-dia">
-            <div>
-                <h3>Información de Hoy</h3>
-                <p id="hoy"></p>
-                <p id="santoral"></p>
+    <div class="app">
+        <header class="cabecera">
+            <h1>Calendario</h1>
+            <div class="pildora-hoy" id="resumen-hoy">
+                <strong>Hoy:</strong>
+                <span id="hoy"></span>
+                <span class="pildora-sep" aria-hidden="true">·</span>
+                <span class="pildora-santoral" id="santoral">Cargando santoral…</span>
             </div>
-            <div>
-                <h3>Información del día Seleccionado</h3>
-                <p id="esferiado"></p>
-                <p id="santorales"></p>
+
+            <div class="cabecera-acciones">
+                <a class="chip-clima" href="#tarjeta-clima" id="chip-clima" aria-label="Ver detalles del clima">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <span id="chip-clima-texto">Cargando clima…</span>
+                </a>
+
+                <button type="button" class="btn-tema" id="btn-tema" aria-label="Cambiar tema">
+                    <svg id="icono-tema-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="icono-tema-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                </button>
             </div>
+        </header>
+
+        <div class="layout">
+            <main id="contenido-principal">
+                <section class="tarjeta tarjeta-calendario" aria-labelledby="titulo-mes">
+                    <div class="cal-barra">
+                        <div class="cal-nav">
+                            <button type="button" class="btn-icono" id="btn-mes-anterior" aria-label="Mes anterior">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                            </button>
+                            <button type="button" class="btn-icono" id="btn-mes-siguiente" aria-label="Mes siguiente">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </button>
+                            <button type="button" class="btn-secundario" id="btn-hoy">Hoy</button>
+                        </div>
+
+                        <h2 class="cal-mes-titulo" id="titulo-mes"></h2>
+
+                        <div class="cal-selectores">
+                            <select id="sel-mes" class="cal-select" aria-label="Seleccionar mes"></select>
+                            <select id="sel-anio" class="cal-select" aria-label="Seleccionar año"></select>
+                        </div>
+                    </div>
+
+                    <div id="estado-calendario" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+                    <table class="cal-grilla" role="grid" aria-labelledby="titulo-mes">
+                        <thead>
+                            <tr>
+                                <th scope="col" abbr="Lunes"><span class="dia-corto" aria-hidden="true">L</span><span class="dia-largo">Lun</span></th>
+                                <th scope="col" abbr="Martes"><span class="dia-corto" aria-hidden="true">M</span><span class="dia-largo">Mar</span></th>
+                                <th scope="col" abbr="Miércoles"><span class="dia-corto" aria-hidden="true">X</span><span class="dia-largo">Mié</span></th>
+                                <th scope="col" abbr="Jueves"><span class="dia-corto" aria-hidden="true">J</span><span class="dia-largo">Jue</span></th>
+                                <th scope="col" abbr="Viernes"><span class="dia-corto" aria-hidden="true">V</span><span class="dia-largo">Vie</span></th>
+                                <th scope="col" abbr="Sábado" class="col-fds"><span class="dia-corto" aria-hidden="true">S</span><span class="dia-largo">Sáb</span></th>
+                                <th scope="col" abbr="Domingo" class="col-fds"><span class="dia-corto" aria-hidden="true">D</span><span class="dia-largo">Dom</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cal-cuerpo"></tbody>
+                    </table>
+
+                    <div class="cal-leyenda" aria-label="Leyenda del calendario">
+                        <span class="leyenda-item">
+                            <span class="leyenda-muestra leyenda-feriado" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h12l-2.5-4.5L19 5H7V3H5z"/></svg>
+                            </span>
+                            Feriado
+                        </span>
+                        <span class="leyenda-item">
+                            <span class="leyenda-muestra leyenda-fds" aria-hidden="true"></span>
+                            Fin de semana
+                        </span>
+                        <span class="leyenda-item">
+                            <span class="leyenda-muestra leyenda-hoy" aria-hidden="true"></span>
+                            Hoy
+                        </span>
+                        <span class="leyenda-item">
+                            <span class="leyenda-muestra leyenda-sel" aria-hidden="true"></span>
+                            Seleccionado
+                        </span>
+                    </div>
+                </section>
+            </main>
+
+            <aside class="panel-lateral" aria-label="Información complementaria">
+                <section class="tarjeta tarjeta-dia-seleccionado" aria-labelledby="titulo-dia-sel">
+                    <h2 class="tarjeta-titulo" id="titulo-dia-sel">Día seleccionado</h2>
+                    <div id="panel-dia" aria-live="polite">
+                        <p class="dia-fecha-larga" id="dia-fecha-larga"></p>
+                        <div class="badges-fila" id="dia-badges"></div>
+                        <p class="dia-motivo" id="esferiado"></p>
+                        <div class="dia-detalle-bloque">
+                            <span class="etiqueta-campo">Santoral</span>
+                            <p class="dia-santoral-texto" id="santorales">Cargando santoral…</p>
+                            <div id="santoral-reintentar"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tarjeta" aria-labelledby="titulo-proximos">
+                    <h2 class="tarjeta-titulo" id="titulo-proximos">Próximos feriados</h2>
+                    <div id="feriados-contenedor" aria-live="polite">
+                        <div class="esqueleto-grupo" aria-label="Cargando próximos feriados">
+                            <div class="esqueleto alto"></div>
+                            <div class="esqueleto alto"></div>
+                            <div class="esqueleto alto"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tarjeta tarjeta-clima" id="tarjeta-clima" aria-labelledby="titulo-clima">
+                    <h2 class="tarjeta-titulo" id="titulo-clima">Clima</h2>
+                    <div id="info-clima" aria-live="polite">
+                        <div class="esqueleto-grupo" aria-label="Cargando información del clima">
+                            <div class="esqueleto corto"></div>
+                            <div class="esqueleto"></div>
+                            <div class="esqueleto"></div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
         </div>
     </div>
 
@@ -207,6 +1335,8 @@
                 estacionClima: 'SCIC',
                 prefijoCache: 'calendario:',
                 reintentoMs: 3000,
+                proximosCantidad: 5,
+                rangoAnios: { min: 2015, max: 2035 },
                 ttl: {
                     feriados: 24 * 60 * 60 * 1000,
                     santoral: 24 * 60 * 60 * 1000,
@@ -214,51 +1344,225 @@
                 }
             };
 
-            // Configuración regional del datepicker (nombres de días y meses en español).
-            const ES = {
-                closeText: 'Cerrar',
-                prevText: '< Ant',
-                nextText: 'Sig >',
-                currentText: 'Hoy',
-                monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
-                monthNamesShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
-                dayNames: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
-                dayNamesShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
-                dayNamesMin: ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'],
-                weekHeader: 'Sm',
-                dateFormat: 'dd-mm-yy',
-                firstDay: 1,
-                isRTL: false,
-                showMonthAfterYear: false,
-                yearSuffix: ''
+            // Claves de meses que usa el endpoint de santorales (minúsculas, en español)
+            const MESES_API = [
+                'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+            ];
+
+            // Formateadores locales en español de Chile
+            const FMT = {
+                larga: new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+                mesAnio: new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' }),
+                mesLargo: new Intl.DateTimeFormat('es-CL', { month: 'long' }),
+                mesCorto: new Intl.DateTimeFormat('es-CL', { month: 'short' })
             };
 
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+
             // ---------------------------------------------------------------
-            // Estado de la aplicación (único punto de verdad)
+            // Estado único de la aplicación
             // ---------------------------------------------------------------
             const estado = {
-                feriados: new Map(),          // 'YYYY-MM-DD' -> motivo
+                vistaAnio: 0,
+                vistaMes: 0,                  // 0..11
+                fechaSeleccionada: null,      // Date (hora local 00:00)
+                fechaEnfocada: null,          // Date (hora local 00:00)
+                feriados: new Map(),          // 'YYYY-MM-DD' -> { motivo, extra, tipo, irrenunciable }
                 aniosCargados: new Map(),     // año -> cantidad de feriados recibidos
-                aniosEnCarga: new Set(),      // años con una petición en curso
-                santorales: null,             // { enero: [...], febrero: [...], ... }
-                fechaSeleccionada: null       // Date | null
+                aniosEnCarga: new Set(),      // años con petición en curso
+                aniosFallidos: new Set(),     // años que fallaron al cargar
+                santorales: null,             // { enero: [...], ... }
+                santoralEstado: 'cargando',   // 'cargando' | 'ok' | 'error'
+                climaEstado: 'cargando'       // 'cargando' | 'ok' | 'error'
+            };
+
+            // Referencias DOM
+            const dom = {
+                hoy: document.getElementById('hoy'),
+                santoral: document.getElementById('santoral'),
+                chipClimaTexto: document.getElementById('chip-clima-texto'),
+                btnTema: document.getElementById('btn-tema'),
+                iconoLuna: document.getElementById('icono-tema-luna'),
+                iconoSol: document.getElementById('icono-tema-sol'),
+                btnMesAnterior: document.getElementById('btn-mes-anterior'),
+                btnMesSiguiente: document.getElementById('btn-mes-siguiente'),
+                btnHoy: document.getElementById('btn-hoy'),
+                tituloMes: document.getElementById('titulo-mes'),
+                selMes: document.getElementById('sel-mes'),
+                selAnio: document.getElementById('sel-anio'),
+                estadoCalendario: document.getElementById('estado-calendario'),
+                calCuerpo: document.getElementById('cal-cuerpo'),
+                diaFechaLarga: document.getElementById('dia-fecha-larga'),
+                diaBadges: document.getElementById('dia-badges'),
+                esferiado: document.getElementById('esferiado'),
+                santorales: document.getElementById('santorales'),
+                santoralReintentar: document.getElementById('santoral-reintentar'),
+                feriadosContenedor: document.getElementById('feriados-contenedor'),
+                infoClima: document.getElementById('info-clima')
             };
 
             // ---------------------------------------------------------------
-            // Utilidades
+            // Utilidades de fecha, texto y DOM
             // ---------------------------------------------------------------
             function dos(n) {
                 return String(n).padStart(2, '0');
+            }
+
+            function fechaLocal(anio, mes, dia) {
+                return new Date(anio, mes, dia);
+            }
+
+            function hoyLocal() {
+                const ahora = new Date();
+                return new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
             }
 
             function aISO(fecha) {
                 return fecha.getFullYear() + '-' + dos(fecha.getMonth() + 1) + '-' + dos(fecha.getDate());
             }
 
+            function parsearISO(texto) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+                if (!m) {
+                    return null;
+                }
+                const anio = Number(m[1]);
+                const mes = Number(m[2]) - 1;
+                const dia = Number(m[3]);
+                const d = new Date(anio, mes, dia);
+                if (d.getFullYear() !== anio || d.getMonth() !== mes || d.getDate() !== dia) {
+                    return null;
+                }
+                return d;
+            }
+
+            function sumarDias(fecha, dias) {
+                return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias);
+            }
+
+            function sumarMeses(fecha, meses) {
+                const destinoAnio = fecha.getFullYear();
+                const destinoMes = fecha.getMonth() + meses;
+                const primerDia = new Date(destinoAnio, destinoMes, 1);
+                const ultimoDiaMes = new Date(primerDia.getFullYear(), primerDia.getMonth() + 1, 0).getDate();
+                return new Date(primerDia.getFullYear(), primerDia.getMonth(), Math.min(fecha.getDate(), ultimoDiaMes));
+            }
+
+            function esFinDeSemana(fecha) {
+                const d = fecha.getDay();
+                return d === 0 || d === 6;
+            }
+
+            function capitalizar(texto) {
+                if (!texto) {
+                    return '';
+                }
+                return texto.charAt(0).toUpperCase() + texto.slice(1);
+            }
+
+            function formatearLarga(fecha) {
+                return capitalizar(FMT.larga.format(fecha));
+            }
+
+            function formatearMesAnio(anio, mes) {
+                // Evita "diciembre de 2026" -> "Diciembre 2026"
+                const nombreMes = capitalizar(FMT.mesLargo.format(new Date(anio, mes, 1)));
+                return nombreMes + ' ' + anio;
+            }
+
+            function crearEl(tag, clases, texto) {
+                const el = document.createElement(tag);
+                if (clases) {
+                    el.className = clases;
+                }
+                if (texto !== undefined) {
+                    el.textContent = texto;
+                }
+                return el;
+            }
+
+            function crearIconoBandera(clase) {
+                const svg = document.createElementNS(SVG_NS, 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('fill', 'currentColor');
+                svg.setAttribute('aria-hidden', 'true');
+                if (clase) {
+                    svg.setAttribute('class', clase);
+                }
+                const path = document.createElementNS(SVG_NS, 'path');
+                path.setAttribute('d', 'M5 3v18h2v-7h12l-2.5-4.5L19 5H7V3H5z');
+                svg.appendChild(path);
+                return svg;
+            }
+
+            function anunciar(mensaje) {
+                dom.estadoCalendario.textContent = '';
+                requestAnimationFrame(() => {
+                    dom.estadoCalendario.textContent = mensaje;
+                });
+            }
+
             function esperar(ms) {
                 return new Promise(resolve => setTimeout(resolve, ms));
             }
 
+            // ---------------------------------------------------------------
+            // Tema claro / oscuro (sistema por defecto + botón sol/luna)
+            // ---------------------------------------------------------------
+            const mediaOscuro = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+            function esTemaOscuro() {
+                const forzado = document.documentElement.dataset.theme;
+                if (forzado === 'dark') {
+                    return true;
+                }
+                if (forzado === 'light') {
+                    return false;
+                }
+                return Boolean(mediaOscuro && mediaOscuro.matches);
+            }
+
+            function actualizarBotonTema() {
+                const oscuro = esTemaOscuro();
+                dom.iconoSol.toggleAttribute('hidden', !oscuro);
+                dom.iconoLuna.toggleAttribute('hidden', oscuro);
+                const etiqueta = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+                dom.btnTema.setAttribute('aria-label', etiqueta);
+                dom.btnTema.title = etiqueta;
+            }
+
+            function alternarTema() {
+                const nuevo = esTemaOscuro() ? 'light' : 'dark';
+                document.documentElement.dataset.theme = nuevo;
+                try {
+                    localStorage.setItem(CONFIG.prefijoCache + 'tema', nuevo);
+                } catch (e) { /* sin almacenamiento */ }
+                actualizarBotonTema();
+            }
+
+            // ---------------------------------------------------------------
+            // Hash en la URL (#YYYY-MM-DD)
+            // ---------------------------------------------------------------
+            function leerFechaDeHash() {
+                const raw = window.location.hash ? window.location.hash.slice(1) : '';
+                return parsearISO(raw);
+            }
+
+            function actualizarHash(fecha) {
+                const nuevoHash = '#' + aISO(fecha);
+                if (window.location.hash !== nuevoHash) {
+                    try {
+                        history.replaceState(null, '', nuevoHash);
+                    } catch (e) {
+                        window.location.hash = nuevoHash;
+                    }
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // Caché y acceso a la API (conservado de la Fase 1)
+            // ---------------------------------------------------------------
             function leerCache(clave) {
                 try {
                     const bruto = localStorage.getItem(CONFIG.prefijoCache + clave);
@@ -276,8 +1580,8 @@
                 }
             }
 
-            // Pide un JSON a la API, valida que status === "success" y devuelve `data`.
-            // La API aplica rate limit (HTTP 429), por eso se reintenta una vez.
+            // Pide un JSON a la API, valida status === "success" y devuelve `data`.
+            // Reintenta una vez ante rate limit (HTTP 429) o error transitorio.
             async function pedirDatos(url, reintentos = 1) {
                 try {
                     const respuesta = await fetch(url);
@@ -299,9 +1603,9 @@
             }
 
             // Usa el caché si está vigente; si la red falla, usa el caché vencido como respaldo.
-            async function cargarConCache(clave, url, ttl) {
+            async function cargarConCache(clave, url, ttl, forzarRed = false) {
                 const guardado = leerCache(clave);
-                if (guardado && Date.now() - guardado.t < ttl) {
+                if (!forzarRed && guardado && Date.now() - guardado.t < ttl) {
                     return guardado.d;
                 }
                 try {
@@ -318,49 +1622,303 @@
             }
 
             // ---------------------------------------------------------------
-            // Calendario (callbacks del datepicker)
+            // Selectores de mes y año
             // ---------------------------------------------------------------
-            function verFeriado(fecha) {
-                if (estado.feriados.has(aISO(fecha))) {
-                    return [true, 'feriado', 'Feriado'];
+            function inicializarSelectores() {
+                dom.selMes.textContent = '';
+                for (let m = 0; m < 12; m++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(m);
+                    opt.textContent = capitalizar(FMT.mesLargo.format(new Date(2026, m, 1)));
+                    dom.selMes.appendChild(opt);
                 }
-                return [true, '', 'Hábil'];
+                asegurarAnioEnSelector(estado.vistaAnio);
             }
 
-            function refrescarCalendario() {
-                $('#calendario').datepicker('refresh');
-            }
-
-            function verInfoDia(texto, instancia) {
-                estado.fechaSeleccionada = $('#calendario').datepicker('getDate');
-                mostrarInfoDia();
-            }
-
-            function cambioMesAnio(anio) {
-                cargarFeriadosAnio(anio);
+            function asegurarAnioEnSelector(anio) {
+                const min = Math.min(CONFIG.rangoAnios.min, anio - 2);
+                const max = Math.max(CONFIG.rangoAnios.max, anio + 2);
+                const actualMin = dom.selAnio.options.length ? Number(dom.selAnio.options[0].value) : Infinity;
+                const actualMax = dom.selAnio.options.length ? Number(dom.selAnio.options[dom.selAnio.options.length - 1].value) : -Infinity;
+                if (dom.selAnio.options.length === 0 || anio < actualMin || anio > actualMax) {
+                    dom.selAnio.textContent = '';
+                    for (let y = min; y <= max; y++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(y);
+                        opt.textContent = String(y);
+                        dom.selAnio.appendChild(opt);
+                    }
+                }
+                dom.selAnio.value = String(anio);
             }
 
             // ---------------------------------------------------------------
-            // Información de hoy / del día seleccionado
+            // Componente Calendario (patrón ARIA grid, 6 semanas fijas)
+            // ---------------------------------------------------------------
+            function construirLabelDia(fecha, esHoy, feriado) {
+                const partes = [FMT.larga.format(fecha)];
+                if (esHoy) {
+                    partes.push('hoy');
+                }
+                if (feriado) {
+                    partes.push('feriado: ' + feriado.motivo);
+                } else if (esFinDeSemana(fecha)) {
+                    partes.push('fin de semana');
+                }
+                return partes.join(', ');
+            }
+
+            function renderCalendario(opciones = {}) {
+                const { animar = false, mantenerFoco = false, enfocarCelda = false } = opciones;
+                const focoEnGrilla = mantenerFoco && dom.calCuerpo.contains(document.activeElement);
+
+                const anio = estado.vistaAnio;
+                const mes = estado.vistaMes;
+                const hoyISO = aISO(hoyLocal());
+                const selISO = aISO(estado.fechaSeleccionada);
+                const focoISO = aISO(estado.fechaEnfocada);
+
+                dom.tituloMes.textContent = formatearMesAnio(anio, mes);
+                dom.selMes.value = String(mes);
+                asegurarAnioEnSelector(anio);
+
+                // Primer día visible: lunes de la semana del día 1 del mes
+                const primero = fechaLocal(anio, mes, 1);
+                const offsetLunes = (primero.getDay() + 6) % 7; // 0=Lun .. 6=Dom
+                const inicio = sumarDias(primero, -offsetLunes);
+
+                const frag = document.createDocumentFragment();
+                let cursor = inicio;
+                let botonFoco = null;
+
+                for (let semana = 0; semana < 6; semana++) {
+                    const tr = document.createElement('tr');
+                    for (let col = 0; col < 7; col++) {
+                        const fecha = cursor;
+                        const iso = aISO(fecha);
+                        const esOtroMes = fecha.getMonth() !== mes;
+                        const esHoy = iso === hoyISO;
+                        const esSel = iso === selISO;
+                        const esFoco = iso === focoISO;
+                        const feriado = estado.feriados.get(iso) || null;
+
+                        const td = document.createElement('td');
+                        td.setAttribute('role', 'gridcell');
+                        td.setAttribute('aria-selected', esSel ? 'true' : 'false');
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.dataset.fecha = iso;
+                        btn.tabIndex = esFoco ? 0 : -1;
+
+                        const clases = ['cal-dia'];
+                        if (esOtroMes) clases.push('es-otro-mes');
+                        if (col >= 5) clases.push('es-fds');
+                        if (feriado) clases.push('es-feriado');
+                        if (esHoy) clases.push('es-hoy');
+                        if (esSel) clases.push('es-seleccionado');
+                        btn.className = clases.join(' ');
+
+                        if (esHoy) {
+                            btn.setAttribute('aria-current', 'date');
+                        }
+                        btn.setAttribute('aria-label', construirLabelDia(fecha, esHoy, feriado));
+
+                        const top = crearEl('span', 'cal-dia-top');
+                        top.appendChild(crearEl('span', 'cal-num', String(fecha.getDate())));
+                        if (feriado) {
+                            top.appendChild(crearIconoBandera('cal-bandera'));
+                        }
+                        btn.appendChild(top);
+
+                        if (feriado) {
+                            const etiq = crearEl('span', 'cal-feriado-etiqueta', feriado.motivo);
+                            etiq.setAttribute('aria-hidden', 'true');
+                            btn.appendChild(etiq);
+                        }
+
+                        if (esFoco) {
+                            botonFoco = btn;
+                        }
+
+                        td.appendChild(btn);
+                        tr.appendChild(td);
+                        cursor = sumarDias(cursor, 1);
+                    }
+                    frag.appendChild(tr);
+                }
+
+                dom.calCuerpo.textContent = '';
+                dom.calCuerpo.appendChild(frag);
+
+                if (animar) {
+                    dom.calCuerpo.classList.remove('animando');
+                    void dom.calCuerpo.offsetWidth;
+                    dom.calCuerpo.classList.add('animando');
+                }
+
+                // Asegura que siempre exista un tabindex=0 dentro de la grilla visible
+                if (!botonFoco) {
+                    botonFoco = dom.calCuerpo.querySelector('.cal-dia:not(.es-otro-mes)') || dom.calCuerpo.querySelector('.cal-dia');
+                    if (botonFoco) {
+                        botonFoco.tabIndex = 0;
+                    }
+                }
+
+                if ((enfocarCelda || focoEnGrilla) && botonFoco) {
+                    botonFoco.focus({ preventScroll: true });
+                }
+            }
+
+            function cambiarVista(anio, mes, opciones = {}) {
+                const { anunciarMes = true, animar = true, enfocarCelda = false } = opciones;
+                const cambioMes = anio !== estado.vistaAnio || mes !== estado.vistaMes;
+                estado.vistaAnio = anio;
+                estado.vistaMes = mes;
+
+                // Si la fecha enfocada no cae en el nuevo mes, muévela al día equivalente o al día 1
+                if (estado.fechaEnfocada.getFullYear() !== anio || estado.fechaEnfocada.getMonth() !== mes) {
+                    const ultimo = new Date(anio, mes + 1, 0).getDate();
+                    estado.fechaEnfocada = fechaLocal(anio, mes, Math.min(estado.fechaEnfocada.getDate(), ultimo));
+                }
+
+                renderCalendario({ animar: animar && cambioMes, mantenerFoco: !enfocarCelda, enfocarCelda });
+                cargarFeriadosAnio(anio);
+
+                if (anunciarMes && cambioMes) {
+                    anunciar(formatearMesAnio(anio, mes));
+                }
+            }
+
+            function seleccionarFecha(fecha, opciones = {}) {
+                const { sincronizarHash = true, enfocarCelda = false } = opciones;
+                estado.fechaSeleccionada = fechaLocal(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+                estado.fechaEnfocada = fechaLocal(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+
+                const cambioVista = fecha.getFullYear() !== estado.vistaAnio || fecha.getMonth() !== estado.vistaMes;
+                estado.vistaAnio = fecha.getFullYear();
+                estado.vistaMes = fecha.getMonth();
+
+                if (sincronizarHash) {
+                    actualizarHash(estado.fechaSeleccionada);
+                }
+
+                renderCalendario({ animar: cambioVista, mantenerFoco: !enfocarCelda, enfocarCelda });
+                mostrarInfoDia();
+                cargarFeriadosAnio(estado.vistaAnio);
+
+                if (cambioVista) {
+                    anunciar(formatearMesAnio(estado.vistaAnio, estado.vistaMes));
+                }
+            }
+
+            function moverFocoA(fecha) {
+                const cambioVista = fecha.getFullYear() !== estado.vistaAnio || fecha.getMonth() !== estado.vistaMes;
+                estado.fechaEnfocada = fechaLocal(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+
+                if (cambioVista) {
+                    estado.vistaAnio = fecha.getFullYear();
+                    estado.vistaMes = fecha.getMonth();
+                    renderCalendario({ animar: true, enfocarCelda: true });
+                    cargarFeriadosAnio(estado.vistaAnio);
+                    anunciar(formatearMesAnio(estado.vistaAnio, estado.vistaMes));
+                    return;
+                }
+
+                // Mueve roving tabindex sin destruir el DOM
+                const previo = dom.calCuerpo.querySelector('button[tabindex="0"]');
+                const siguiente = dom.calCuerpo.querySelector('button[data-fecha="' + aISO(fecha) + '"]');
+                if (previo && previo !== siguiente) {
+                    previo.tabIndex = -1;
+                }
+                if (siguiente) {
+                    siguiente.tabIndex = 0;
+                    siguiente.focus({ preventScroll: true });
+                } else {
+                    renderCalendario({ enfocarCelda: true });
+                }
+            }
+
+            function manejarTecladoCalendario(ev) {
+                const btn = ev.target.closest('button.cal-dia');
+                if (!btn) {
+                    return;
+                }
+                const actual = parsearISO(btn.dataset.fecha);
+                if (!actual) {
+                    return;
+                }
+
+                let destino = null;
+                switch (ev.key) {
+                    case 'ArrowRight':
+                        destino = sumarDias(actual, 1);
+                        break;
+                    case 'ArrowLeft':
+                        destino = sumarDias(actual, -1);
+                        break;
+                    case 'ArrowDown':
+                        destino = sumarDias(actual, 7);
+                        break;
+                    case 'ArrowUp':
+                        destino = sumarDias(actual, -7);
+                        break;
+                    case 'Home': {
+                        const offsetLunes = (actual.getDay() + 6) % 7;
+                        destino = sumarDias(actual, -offsetLunes);
+                        break;
+                    }
+                    case 'End': {
+                        const offsetLunes = (actual.getDay() + 6) % 7;
+                        destino = sumarDias(actual, 6 - offsetLunes);
+                        break;
+                    }
+                    case 'PageDown':
+                        destino = sumarMeses(actual, ev.shiftKey ? 12 : 1);
+                        break;
+                    case 'PageUp':
+                        destino = sumarMeses(actual, ev.shiftKey ? -12 : -1);
+                        break;
+                    case 'Enter':
+                    case ' ':
+                        ev.preventDefault();
+                        seleccionarFecha(actual, { enfocarCelda: true });
+                        return;
+                    default:
+                        return;
+                }
+
+                ev.preventDefault();
+                moverFocoA(destino);
+            }
+
+            // ---------------------------------------------------------------
+            // Información de hoy y del día seleccionado
             // ---------------------------------------------------------------
             function obtenerSantoral(fecha) {
                 if (!estado.santorales) {
                     return null;
                 }
-                const mes = ES.monthNames[fecha.getMonth()].toLowerCase();
+                const mes = MESES_API[fecha.getMonth()];
                 const lista = estado.santorales[mes];
                 return (Array.isArray(lista) && lista[fecha.getDate() - 1]) || null;
             }
 
             function mostrarHoy() {
-                const hoy = new Date();
-                $('#hoy').text('Hoy es ' + ES.dayNames[hoy.getDay()] + ' ' + dos(hoy.getDate()) +
-                    ' de ' + ES.monthNames[hoy.getMonth()] + ' del año ' + hoy.getFullYear());
+                dom.hoy.textContent = FMT.larga.format(hoyLocal());
             }
 
             function mostrarSantoralHoy() {
-                const santo = obtenerSantoral(new Date());
-                $('#santoral').text(santo ? 'Saluda a ' + santo : 'Sin información de santoral para hoy');
+                if (estado.santoralEstado === 'error') {
+                    dom.santoral.textContent = 'Santoral no disponible';
+                    return;
+                }
+                if (estado.santoralEstado === 'cargando') {
+                    dom.santoral.textContent = 'Cargando santoral…';
+                    return;
+                }
+                const santo = obtenerSantoral(hoyLocal());
+                dom.santoral.textContent = santo ? 'Santoral: ' + santo : 'Sin información de santoral para hoy';
             }
 
             function mostrarInfoDia() {
@@ -368,98 +1926,216 @@
                 if (!fecha) {
                     return;
                 }
+                const iso = aISO(fecha);
                 const anio = fecha.getFullYear();
-                let texto;
-                if (estado.feriados.has(aISO(fecha))) {
-                    texto = estado.feriados.get(aISO(fecha));
-                } else if (estado.aniosEnCarga.has(anio)) {
-                    texto = 'Cargando información de feriados...';
-                } else if (!estado.aniosCargados.get(anio)) {
-                    texto = 'Sin información de feriados para este año';
-                } else {
-                    texto = 'Día Hábil :(';
-                }
-                $('#esferiado').text(texto);
+                const feriado = estado.feriados.get(iso) || null;
 
-                let textoSantoral;
-                if (!estado.santorales) {
-                    textoSantoral = 'no disponible';
+                dom.diaFechaLarga.textContent = formatearLarga(fecha);
+                dom.diaBadges.textContent = '';
+                dom.esferiado.hidden = false;
+
+                if (feriado) {
+                    const badgeF = crearEl('span', 'badge badge-feriado');
+                    badgeF.appendChild(crearIconoBandera());
+                    badgeF.appendChild(document.createTextNode('Feriado'));
+                    dom.diaBadges.appendChild(badgeF);
+
+                    const detalleTipo = feriado.extra || feriado.tipo;
+                    if (detalleTipo) {
+                        dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', detalleTipo));
+                    }
+                    dom.esferiado.textContent = feriado.motivo;
+                } else if (estado.aniosEnCarga.has(anio)) {
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Consultando'));
+                    dom.esferiado.textContent = 'Cargando información de feriados…';
+                } else if (estado.aniosFallidos.has(anio) && !estado.aniosCargados.has(anio)) {
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Sin conexión'));
+                    dom.esferiado.textContent = 'No se pudo cargar la información de feriados para ' + anio;
+                } else if (!estado.aniosCargados.get(anio)) {
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-extra', 'Sin datos'));
+                    dom.esferiado.textContent = 'Sin información de feriados para este año';
+                } else if (esFinDeSemana(fecha)) {
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-fds', 'Fin de semana'));
+                    dom.esferiado.textContent = 'Fin de semana';
                 } else {
-                    textoSantoral = obtenerSantoral(fecha) || 'sin información';
+                    dom.diaBadges.appendChild(crearEl('span', 'badge badge-habil', 'Día hábil'));
+                    dom.esferiado.textContent = 'Día hábil';
                 }
-                $('#santorales').text('Santoral del día seleccionado: ' + textoSantoral);
+
+                dom.santoralReintentar.textContent = '';
+                if (estado.santoralEstado === 'cargando') {
+                    dom.santorales.textContent = 'Cargando santoral…';
+                } else if (estado.santoralEstado === 'error') {
+                    dom.santorales.textContent = 'Santoral no disponible';
+                    const btn = crearEl('button', 'btn-reintentar', 'Reintentar');
+                    btn.type = 'button';
+                    btn.style.marginTop = '8px';
+                    btn.addEventListener('click', () => cargarSantoral(true));
+                    dom.santoralReintentar.appendChild(btn);
+                } else {
+                    const santo = obtenerSantoral(fecha);
+                    dom.santorales.textContent = santo || 'Sin información';
+                }
             }
 
             // ---------------------------------------------------------------
-            // Feriados
+            // Feriados por año + Tarjeta "Próximos feriados"
             // ---------------------------------------------------------------
-            async function cargarFeriadosAnio(anio) {
-                if (estado.aniosCargados.has(anio) || estado.aniosEnCarga.has(anio)) {
+            async function cargarFeriadosAnio(anio, forzarRed = false) {
+                if (!forzarRed && (estado.aniosCargados.has(anio) || estado.aniosEnCarga.has(anio))) {
                     return;
                 }
                 estado.aniosEnCarga.add(anio);
+                estado.aniosFallidos.delete(anio);
                 try {
                     const datos = await cargarConCache(
                         'feriados-' + anio,
                         CONFIG.apiBase + '/holidays/' + anio + '.json',
-                        CONFIG.ttl.feriados
+                        CONFIG.ttl.feriados,
+                        forzarRed
                     );
                     if (!Array.isArray(datos)) {
                         throw new Error('Formato de feriados inesperado');
                     }
                     datos.forEach(item => {
                         if (item && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-                            estado.feriados.set(item.date, String(item.title || 'Feriado'));
+                            estado.feriados.set(item.date, {
+                                motivo: String(item.title || 'Feriado'),
+                                tipo: item.type ? String(item.type) : '',
+                                irrenunciable: Boolean(item.inalienable),
+                                extra: item.extra ? String(item.extra) : ''
+                            });
                         }
                     });
                     estado.aniosCargados.set(anio, datos.length);
-                    mostrarListadoFeriados();
                 } catch (error) {
                     console.error('No se pudieron cargar los feriados de ' + anio, error);
-                    if (estado.aniosCargados.size === 0) {
-                        $('#feriados-contenedor').empty().append($('<p>').text('No se pudo cargar el listado de feriados.'));
-                    }
+                    estado.aniosFallidos.add(anio);
                 } finally {
                     estado.aniosEnCarga.delete(anio);
-                    refrescarCalendario();
+                    renderCalendario({ mantenerFoco: true });
                     mostrarInfoDia();
+                    mostrarProximosFeriados();
+                }
+
+                // Si para "Próximos feriados" faltan elementos en el año actual, intenta cargar el siguiente
+                const anioActual = hoyLocal().getFullYear();
+                if (anio === anioActual && estado.aniosCargados.has(anioActual)) {
+                    const proximosActual = obtenerProximosFeriados();
+                    const siguienteAnio = anioActual + 1;
+                    if (proximosActual.length < CONFIG.proximosCantidad &&
+                        !estado.aniosCargados.has(siguienteAnio) &&
+                        !estado.aniosEnCarga.has(siguienteAnio) &&
+                        !estado.aniosFallidos.has(siguienteAnio)) {
+                        cargarFeriadosAnio(siguienteAnio);
+                    }
                 }
             }
 
-            function mostrarListadoFeriados() {
-                const contenedor = $('#feriados-contenedor').empty();
-                if (estado.feriados.size === 0) {
-                    contenedor.append($('<p>').text('No se encontraron feriados para mostrar.'));
+            function obtenerProximosFeriados() {
+                const hoyISO = aISO(hoyLocal());
+                return Array.from(estado.feriados.keys())
+                    .filter(iso => iso >= hoyISO)
+                    .sort()
+                    .slice(0, CONFIG.proximosCantidad);
+            }
+
+            function textoDistancia(fechaFeriado) {
+                const hoy = hoyLocal();
+                const msDia = 24 * 60 * 60 * 1000;
+                const diff = Math.round((fechaFeriado - hoy) / msDia);
+                if (diff === 0) return 'Hoy';
+                if (diff === 1) return 'Mañana';
+                return 'En ' + diff + ' días';
+            }
+
+            function mostrarProximosFeriados() {
+                const contenedor = dom.feriadosContenedor;
+                const anioActual = hoyLocal().getFullYear();
+
+                if (estado.aniosCargados.size === 0 && estado.aniosEnCarga.has(anioActual)) {
                     return;
                 }
-                Array.from(estado.feriados.keys()).sort().forEach(fecha => {
-                    const partes = fecha.split('-');
-                    const item = $('<div class="feriado-item">');
-                    item.append($('<div class="feriado-fecha">').text(partes[2] + '/' + partes[1] + '/' + partes[0]));
-                    item.append($('<div class="feriado-motivo">').text(estado.feriados.get(fecha)));
-                    contenedor.append(item);
+
+                contenedor.textContent = '';
+
+                if (estado.aniosCargados.size === 0 && estado.aniosFallidos.has(anioActual)) {
+                    const caja = crearEl('div', 'estado-error');
+                    caja.appendChild(crearEl('p', '', 'No se pudo cargar el listado de feriados.'));
+                    const btn = crearEl('button', 'btn-reintentar', 'Reintentar');
+                    btn.type = 'button';
+                    btn.addEventListener('click', () => {
+                        mostrarEsqueleto(contenedor, 3, true);
+                        cargarFeriadosAnio(anioActual, true);
+                    });
+                    caja.appendChild(btn);
+                    contenedor.appendChild(caja);
+                    return;
+                }
+
+                const proximos = obtenerProximosFeriados();
+                if (proximos.length === 0) {
+                    contenedor.appendChild(crearEl('p', '', 'No se encontraron próximos feriados para mostrar.'));
+                    return;
+                }
+
+                const ul = crearEl('ul', 'lista-feriados');
+                proximos.forEach(iso => {
+                    const feriado = estado.feriados.get(iso);
+                    const fecha = parsearISO(iso);
+                    if (!fecha || !feriado) {
+                        return;
+                    }
+                    const li = document.createElement('li');
+                    const btn = crearEl('button', 'feriado-proximo');
+                    btn.type = 'button';
+                    btn.dataset.fecha = iso;
+
+                    const mesCorto = FMT.mesCorto.format(fecha).replace('.', '');
+                    const fechaBox = crearEl('span', 'feriado-prox-fecha');
+                    fechaBox.appendChild(crearEl('span', 'feriado-prox-dia', String(fecha.getDate())));
+                    fechaBox.appendChild(crearEl('span', 'feriado-prox-mes', mesCorto));
+
+                    const titulo = crearEl('span', 'feriado-prox-titulo', feriado.motivo);
+                    const metaTexto = fecha.getFullYear() + ' · ' + textoDistancia(fecha);
+                    const meta = crearEl('span', 'feriado-prox-meta', metaTexto);
+
+                    btn.appendChild(fechaBox);
+                    btn.appendChild(titulo);
+                    btn.appendChild(meta);
+                    btn.addEventListener('click', () => seleccionarFecha(fecha, { enfocarCelda: true }));
+
+                    li.appendChild(btn);
+                    ul.appendChild(li);
                 });
+
+                contenedor.appendChild(ul);
             }
 
             // ---------------------------------------------------------------
             // Santoral
             // ---------------------------------------------------------------
-            async function cargarSantoral() {
+            async function cargarSantoral(forzarRed = false) {
+                estado.santoralEstado = 'cargando';
+                mostrarSantoralHoy();
+                mostrarInfoDia();
                 try {
                     const datos = await cargarConCache(
                         'santoral',
                         CONFIG.apiBase + '/santorales.json',
-                        CONFIG.ttl.santoral
+                        CONFIG.ttl.santoral,
+                        forzarRed
                     );
                     if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
                         throw new Error('Formato de santoral inesperado');
                     }
                     estado.santorales = datos;
-                    mostrarSantoralHoy();
+                    estado.santoralEstado = 'ok';
                 } catch (error) {
                     console.error('No se pudo cargar el santoral', error);
-                    $('#santoral').text('Santoral no disponible');
+                    estado.santoralEstado = 'error';
                 } finally {
+                    mostrarSantoralHoy();
                     mostrarInfoDia();
                 }
             }
@@ -467,53 +2143,175 @@
             // ---------------------------------------------------------------
             // Clima
             // ---------------------------------------------------------------
-            function lineaClima(etiqueta, valor) {
-                return $('<p>')
-                    .append($('<strong>').text(etiqueta))
-                    .append(document.createTextNode(' ' + valor));
+            function mostrarEsqueleto(contenedor, filas, alto = false) {
+                contenedor.textContent = '';
+                const grupo = crearEl('div', 'esqueleto-grupo');
+                for (let i = 0; i < filas; i++) {
+                    grupo.appendChild(crearEl('div', alto ? 'esqueleto alto' : 'esqueleto'));
+                }
+                contenedor.appendChild(grupo);
+            }
+
+            function agregarDatoClima(dl, etiqueta, valor) {
+                const bloque = document.createElement('div');
+                bloque.appendChild(crearEl('dt', '', etiqueta));
+                bloque.appendChild(crearEl('dd', '', String(valor)));
+                dl.appendChild(bloque);
             }
 
             function mostrarClima(clima) {
                 if (!clima || typeof clima !== 'object' || clima.temperature === undefined) {
                     throw new Error('Formato de clima inesperado');
                 }
-                $('#info-clima').empty()
-                    .append($('<div class="temperatura-actual">').text(clima.temperature + '°C'))
-                    .append(lineaClima('Condición:', clima.condition))
-                    .append(lineaClima('Humedad:', clima.humidity + '%'))
-                    .append(lineaClima('Ciudad:', clima.city))
-                    .append(lineaClima('Última actualización:', clima.updated_at))
-                    .append($('<p>').append($('<small>').text('Estación: ' + clima.code)));
+                const tempTexto = clima.temperature + '°C';
+                const condicion = String(clima.condition || '');
+                const ciudad = String(clima.city || '');
+                const humedad = clima.humidity !== undefined ? clima.humidity + '%' : '—';
+                const actualizado = String(clima.updated_at || '—');
+                const codigo = String(clima.code || CONFIG.estacionClima);
+
+                // Chip en la cabecera
+                dom.chipClimaTexto.textContent = '';
+                dom.chipClimaTexto.appendChild(document.createTextNode(tempTexto + ' '));
+                if (condicion) {
+                    dom.chipClimaTexto.appendChild(crearEl('span', 'chip-clima-cond', '· ' + condicion + ' '));
+                }
+                if (ciudad) {
+                    dom.chipClimaTexto.appendChild(document.createTextNode('· ' + ciudad));
+                }
+
+                // Tarjeta detallada
+                dom.infoClima.textContent = '';
+                const cab = crearEl('div', 'clima-cabecera');
+                cab.appendChild(crearEl('span', 'clima-temp', tempTexto));
+                cab.appendChild(crearEl('span', 'clima-condicion', condicion));
+                dom.infoClima.appendChild(cab);
+
+                const dl = crearEl('dl', 'clima-datos');
+                agregarDatoClima(dl, 'Ciudad', ciudad || '—');
+                agregarDatoClima(dl, 'Humedad', humedad);
+                agregarDatoClima(dl, 'Hora del reporte', actualizado);
+                agregarDatoClima(dl, 'Estación', codigo);
+                dom.infoClima.appendChild(dl);
             }
 
-            async function cargarClima() {
+            async function cargarClima(forzarRed = false) {
+                estado.climaEstado = 'cargando';
+                if (forzarRed) {
+                    dom.chipClimaTexto.textContent = 'Cargando clima…';
+                    mostrarEsqueleto(dom.infoClima, 3);
+                }
                 try {
                     const datos = await cargarConCache(
                         'clima-' + CONFIG.estacionClima,
                         CONFIG.apiBase + '/weather/' + CONFIG.estacionClima + '.json',
-                        CONFIG.ttl.clima
+                        CONFIG.ttl.clima,
+                        forzarRed
                     );
+                    estado.climaEstado = 'ok';
                     mostrarClima(datos);
                 } catch (error) {
                     console.error('No se pudo cargar el clima', error);
-                    $('#info-clima').empty().append($('<p>').text('No se pudo cargar la información del clima.'));
+                    estado.climaEstado = 'error';
+                    dom.chipClimaTexto.textContent = 'Clima no disponible';
+                    dom.infoClima.textContent = '';
+                    const caja = crearEl('div', 'estado-error');
+                    caja.appendChild(crearEl('p', '', 'No se pudo cargar la información del clima.'));
+                    const btn = crearEl('button', 'btn-reintentar', 'Reintentar');
+                    btn.type = 'button';
+                    btn.addEventListener('click', () => cargarClima(true));
+                    caja.appendChild(btn);
+                    dom.infoClima.appendChild(caja);
                 }
             }
 
             // ---------------------------------------------------------------
-            // Inicio
+            // Eventos e inicio
             // ---------------------------------------------------------------
-            $(function () {
-                $('#calendario').datepicker($.extend({}, ES, {
-                    beforeShowDay: verFeriado,
-                    onSelect: verInfoDia,
-                    onChangeMonthYear: cambioMesAnio
-                }));
+            function registrarEventos() {
+                dom.btnTema.addEventListener('click', alternarTema);
+                if (mediaOscuro && mediaOscuro.addEventListener) {
+                    mediaOscuro.addEventListener('change', () => {
+                        if (!document.documentElement.dataset.theme) {
+                            actualizarBotonTema();
+                        }
+                    });
+                }
+
+                dom.btnMesAnterior.addEventListener('click', () => {
+                    const prev = new Date(estado.vistaAnio, estado.vistaMes - 1, 1);
+                    cambiarVista(prev.getFullYear(), prev.getMonth());
+                });
+
+                dom.btnMesSiguiente.addEventListener('click', () => {
+                    const next = new Date(estado.vistaAnio, estado.vistaMes + 1, 1);
+                    cambiarVista(next.getFullYear(), next.getMonth());
+                });
+
+                dom.btnHoy.addEventListener('click', () => {
+                    seleccionarFecha(hoyLocal(), { enfocarCelda: true });
+                });
+
+                dom.selMes.addEventListener('change', () => {
+                    cambiarVista(estado.vistaAnio, Number(dom.selMes.value));
+                });
+
+                dom.selAnio.addEventListener('change', () => {
+                    cambiarVista(Number(dom.selAnio.value), estado.vistaMes);
+                });
+
+                dom.calCuerpo.addEventListener('click', ev => {
+                    const btn = ev.target.closest('button.cal-dia');
+                    if (!btn) {
+                        return;
+                    }
+                    const fecha = parsearISO(btn.dataset.fecha);
+                    if (fecha) {
+                        seleccionarFecha(fecha, { enfocarCelda: true });
+                    }
+                });
+
+                dom.calCuerpo.addEventListener('keydown', manejarTecladoCalendario);
+
+                window.addEventListener('hashchange', () => {
+                    const desdeHash = leerFechaDeHash();
+                    if (desdeHash && aISO(desdeHash) !== aISO(estado.fechaSeleccionada)) {
+                        seleccionarFecha(desdeHash, { sincronizarHash: false });
+                    }
+                });
+            }
+
+            function iniciar() {
+                actualizarBotonTema();
                 mostrarHoy();
-                cargarFeriadosAnio(new Date().getFullYear());
+
+                const hoy = hoyLocal();
+                const inicial = leerFechaDeHash() || hoy;
+                estado.fechaSeleccionada = inicial;
+                estado.fechaEnfocada = inicial;
+                estado.vistaAnio = inicial.getFullYear();
+                estado.vistaMes = inicial.getMonth();
+
+                inicializarSelectores();
+                registrarEventos();
+                renderCalendario();
+                mostrarInfoDia();
+
+                // Cargar datos en paralelo
+                const anioActual = hoy.getFullYear();
+                cargarFeriadosAnio(anioActual);
+                if (estado.vistaAnio !== anioActual) {
+                    cargarFeriadosAnio(estado.vistaAnio);
+                }
                 cargarSantoral();
                 cargarClima();
-            });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', iniciar);
+            } else {
+                iniciar();
+            }
         })();
     </script>
 </body>
