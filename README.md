@@ -1,8 +1,6 @@
 # Calendario
 
-Aplicación web de un solo archivo (`index.html`) creada para el curso de Tecnologías Web. Muestra un calendario mensual de Chile con feriados por año, santoral diario e información del clima.
-
-> El repositorio conserva el nombre histórico `CalendarioJQuery`, pero la versión actual está implementada en HTML, CSS y JavaScript vanilla sin dependencias de scripts externos.
+Aplicación web de un solo archivo (`index.html`) en HTML, CSS y JavaScript vanilla, sin dependencias de scripts externos. Muestra un calendario mensual de Chile con feriados por año, santoral diario e información del clima.
 
 ## Uso
 Todo vive en [index.html](index.html). Basta con abrirlo en el navegador (requiere conexión a internet para consultar las APIs).
