@@ -4,9 +4,14 @@
 <head>
     <title>Información Calendario</title>
     <meta charset="utf-8">
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
-    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.min.css"
+        integrity="sha384-zR/jkclV8JzpZv6ONtyAg2c/SJQRL8k3ZYyDf2O9XGHO16FV9l6/kEdN4IGkspLj" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs"
+        crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"
+        integrity="sha384-SStJQoPipVtHHnIgUfDI+jTAbSyU+HMbhwt2XRRNpLIRFg9VguopT6Y4+cdOlkqg"
+        crossorigin="anonymous"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
@@ -191,149 +196,325 @@
     </div>
 
     <script>
-        $.datepicker.regional['es'] = {
-            closeText: 'Cerrar',
-            prevText: '< Ant',
-            nextText: 'Sig >',
-            currentText: 'Hoy',
-            monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
-            monthNamesShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
-            dayNames: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
-            dayNamesShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Juv', 'Vie', 'Sáb'],
-            dayNamesMin: ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'],
-            weekHeader: 'Sm',
-            dateFormat: 'dd-mm-yy',
-            firstDay: 1,
-            isRTL: false,
-            showMonthAfterYear: false,
-            yearSuffix: '',
-            beforeShowDay: verFeriado,
-            onSelect: verInfoDia
-        };
-        $(document).ready(function () {
-            $(function () {
-                $("#calendario").datepicker($.datepicker.regional["es"]);
-            });
-            $.getJSON('https://api.boostr.cl/holidays.json', verFeriados);
-            $.getJSON('https://api.boostr.cl/santorales.json', verSantos);
-            $.getJSON('https://api.boostr.cl/weather/SCIC.json', mostrarClima);
-            setTimeout(() => {
-                $("#calendario").datepicker("refresh");
-            }, 1000);
+        (function () {
+            'use strict';
 
-        });
-        var santorales = null;
-        function verSantos(info) {
-            santorales = info;
-            var dias = { Monday: "Lunes", Tuesday: "Martes", Wednesday: "Miércoles", Thursday: "Jueves", Friday: "Viernes", Saturday: "Sábado", Sunday: "Domingo" };
-            var meses = { January: "Enero", February: "Febrero", March: "Marzo", April: "Abril", May: "Mayo", June: "Junio", July: "Julio", August: "Agosto", September: "Septiembre", October: "Octubre", November: "Noviembre", December: "Diciembre" };
-            var nombreDia = $.datepicker.formatDate('DD', $("#calendario").datepicker('getDate'));
-            var dia = $.datepicker.formatDate('dd', $("#calendario").datepicker('getDate'));
-            var nombreMes = $.datepicker.formatDate('MM', $("#calendario").datepicker('getDate'));
-            var mes = $.datepicker.formatDate('mm', $("#calendario").datepicker('getDate'));
-            var anio = $.datepicker.formatDate('yy', $("#calendario").datepicker('getDate'));
-            $("#hoy").text("Hoy es " + dias[nombreDia] + " " + dia + " de " + meses[nombreMes] + " del año " + anio);
-            var mesESP = meses[nombreMes].toLowerCase();
-            $("#santoral").text("Saluda a " + info.data[mesESP][dia - 1]);
-            $("#santorales").text("Santoral del día seleccionado: " + info.data[mesESP][dia - 1]);
-        }
-        var feriados = [];
-        var infoFeriados = [];
-        function verFeriados(info) {
-            info.data.forEach(fecha => {
-                var fechaOk = fecha.date.split("-");
-                var anio = parseInt(fechaOk[0]);
-                var mes = parseInt(fechaOk[1]);
-                var dia = parseInt(fechaOk[2]);
-                var fechita = new Date(anio, mes - 1, dia);
-                feriados.push(fechita.getDate() + '/' + (fechita.getMonth() + 1) + '/' + fechita.getFullYear());
-                infoFeriados.push({ "fecha": fecha.date, "motivo": fecha.title });
-            });
-
-            mostrarListadoFeriados();
-        }
-        function verFeriado(in_date) {
-            in_date = in_date.getDate() + '/' + (in_date.getMonth() + 1) + '/' + in_date.getFullYear();
-            if (feriados.indexOf(in_date) >= 0) {
-                return [true, "feriado", "Feriado"];
-            } else {
-                return [true, "", "Hábil"];
-            }
-        }
-        function verInfoDia(dia) {
-            var dias = dia.split("-");
-            var feriado = false;
-            dia = dias[2] + "-" + dias[1] + "-" + dias[0];
-            infoFeriados.forEach(data => {
-                if (data.fecha == dia) {
-                    $("#esferiado").text(data.motivo);
-                    feriado = true;
+            // ---------------------------------------------------------------
+            // Configuración
+            // ---------------------------------------------------------------
+            const CONFIG = {
+                apiBase: 'https://api.boostr.cl',
+                estacionClima: 'SCIC',
+                prefijoCache: 'calendario:',
+                reintentoMs: 3000,
+                ttl: {
+                    feriados: 24 * 60 * 60 * 1000,
+                    santoral: 24 * 60 * 60 * 1000,
+                    clima: 15 * 60 * 1000
                 }
+            };
+
+            // Configuración regional del datepicker (nombres de días y meses en español).
+            const ES = {
+                closeText: 'Cerrar',
+                prevText: '< Ant',
+                nextText: 'Sig >',
+                currentText: 'Hoy',
+                monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+                monthNamesShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                dayNames: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+                dayNamesShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
+                dayNamesMin: ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'],
+                weekHeader: 'Sm',
+                dateFormat: 'dd-mm-yy',
+                firstDay: 1,
+                isRTL: false,
+                showMonthAfterYear: false,
+                yearSuffix: ''
+            };
+
+            // ---------------------------------------------------------------
+            // Estado de la aplicación (único punto de verdad)
+            // ---------------------------------------------------------------
+            const estado = {
+                feriados: new Map(),          // 'YYYY-MM-DD' -> motivo
+                aniosCargados: new Map(),     // año -> cantidad de feriados recibidos
+                aniosEnCarga: new Set(),      // años con una petición en curso
+                santorales: null,             // { enero: [...], febrero: [...], ... }
+                fechaSeleccionada: null       // Date | null
+            };
+
+            // ---------------------------------------------------------------
+            // Utilidades
+            // ---------------------------------------------------------------
+            function dos(n) {
+                return String(n).padStart(2, '0');
+            }
+
+            function aISO(fecha) {
+                return fecha.getFullYear() + '-' + dos(fecha.getMonth() + 1) + '-' + dos(fecha.getDate());
+            }
+
+            function esperar(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            function leerCache(clave) {
+                try {
+                    const bruto = localStorage.getItem(CONFIG.prefijoCache + clave);
+                    return bruto ? JSON.parse(bruto) : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function guardarCache(clave, datos) {
+                try {
+                    localStorage.setItem(CONFIG.prefijoCache + clave, JSON.stringify({ t: Date.now(), d: datos }));
+                } catch (e) {
+                    // localStorage no disponible o lleno: se continúa sin caché.
+                }
+            }
+
+            // Pide un JSON a la API, valida que status === "success" y devuelve `data`.
+            // La API aplica rate limit (HTTP 429), por eso se reintenta una vez.
+            async function pedirDatos(url, reintentos = 1) {
+                try {
+                    const respuesta = await fetch(url);
+                    if (!respuesta.ok) {
+                        throw new Error('HTTP ' + respuesta.status);
+                    }
+                    const json = await respuesta.json();
+                    if (!json || json.status !== 'success') {
+                        throw new Error('Respuesta inválida de la API');
+                    }
+                    return json.data;
+                } catch (error) {
+                    if (reintentos > 0) {
+                        await esperar(CONFIG.reintentoMs);
+                        return pedirDatos(url, reintentos - 1);
+                    }
+                    throw error;
+                }
+            }
+
+            // Usa el caché si está vigente; si la red falla, usa el caché vencido como respaldo.
+            async function cargarConCache(clave, url, ttl) {
+                const guardado = leerCache(clave);
+                if (guardado && Date.now() - guardado.t < ttl) {
+                    return guardado.d;
+                }
+                try {
+                    const datos = await pedirDatos(url);
+                    guardarCache(clave, datos);
+                    return datos;
+                } catch (error) {
+                    if (guardado) {
+                        console.warn('Usando datos en caché vencidos para', clave, error);
+                        return guardado.d;
+                    }
+                    throw error;
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // Calendario (callbacks del datepicker)
+            // ---------------------------------------------------------------
+            function verFeriado(fecha) {
+                if (estado.feriados.has(aISO(fecha))) {
+                    return [true, 'feriado', 'Feriado'];
+                }
+                return [true, '', 'Hábil'];
+            }
+
+            function refrescarCalendario() {
+                $('#calendario').datepicker('refresh');
+            }
+
+            function verInfoDia(texto, instancia) {
+                estado.fechaSeleccionada = $('#calendario').datepicker('getDate');
+                mostrarInfoDia();
+            }
+
+            function cambioMesAnio(anio) {
+                cargarFeriadosAnio(anio);
+            }
+
+            // ---------------------------------------------------------------
+            // Información de hoy / del día seleccionado
+            // ---------------------------------------------------------------
+            function obtenerSantoral(fecha) {
+                if (!estado.santorales) {
+                    return null;
+                }
+                const mes = ES.monthNames[fecha.getMonth()].toLowerCase();
+                const lista = estado.santorales[mes];
+                return (Array.isArray(lista) && lista[fecha.getDate() - 1]) || null;
+            }
+
+            function mostrarHoy() {
+                const hoy = new Date();
+                $('#hoy').text('Hoy es ' + ES.dayNames[hoy.getDay()] + ' ' + dos(hoy.getDate()) +
+                    ' de ' + ES.monthNames[hoy.getMonth()] + ' del año ' + hoy.getFullYear());
+            }
+
+            function mostrarSantoralHoy() {
+                const santo = obtenerSantoral(new Date());
+                $('#santoral').text(santo ? 'Saluda a ' + santo : 'Sin información de santoral para hoy');
+            }
+
+            function mostrarInfoDia() {
+                const fecha = estado.fechaSeleccionada;
+                if (!fecha) {
+                    return;
+                }
+                const anio = fecha.getFullYear();
+                let texto;
+                if (estado.feriados.has(aISO(fecha))) {
+                    texto = estado.feriados.get(aISO(fecha));
+                } else if (estado.aniosEnCarga.has(anio)) {
+                    texto = 'Cargando información de feriados...';
+                } else if (!estado.aniosCargados.get(anio)) {
+                    texto = 'Sin información de feriados para este año';
+                } else {
+                    texto = 'Día Hábil :(';
+                }
+                $('#esferiado').text(texto);
+
+                let textoSantoral;
+                if (!estado.santorales) {
+                    textoSantoral = 'no disponible';
+                } else {
+                    textoSantoral = obtenerSantoral(fecha) || 'sin información';
+                }
+                $('#santorales').text('Santoral del día seleccionado: ' + textoSantoral);
+            }
+
+            // ---------------------------------------------------------------
+            // Feriados
+            // ---------------------------------------------------------------
+            async function cargarFeriadosAnio(anio) {
+                if (estado.aniosCargados.has(anio) || estado.aniosEnCarga.has(anio)) {
+                    return;
+                }
+                estado.aniosEnCarga.add(anio);
+                try {
+                    const datos = await cargarConCache(
+                        'feriados-' + anio,
+                        CONFIG.apiBase + '/holidays/' + anio + '.json',
+                        CONFIG.ttl.feriados
+                    );
+                    if (!Array.isArray(datos)) {
+                        throw new Error('Formato de feriados inesperado');
+                    }
+                    datos.forEach(item => {
+                        if (item && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+                            estado.feriados.set(item.date, String(item.title || 'Feriado'));
+                        }
+                    });
+                    estado.aniosCargados.set(anio, datos.length);
+                    mostrarListadoFeriados();
+                } catch (error) {
+                    console.error('No se pudieron cargar los feriados de ' + anio, error);
+                    if (estado.aniosCargados.size === 0) {
+                        $('#feriados-contenedor').empty().append($('<p>').text('No se pudo cargar el listado de feriados.'));
+                    }
+                } finally {
+                    estado.aniosEnCarga.delete(anio);
+                    refrescarCalendario();
+                    mostrarInfoDia();
+                }
+            }
+
+            function mostrarListadoFeriados() {
+                const contenedor = $('#feriados-contenedor').empty();
+                if (estado.feriados.size === 0) {
+                    contenedor.append($('<p>').text('No se encontraron feriados para mostrar.'));
+                    return;
+                }
+                Array.from(estado.feriados.keys()).sort().forEach(fecha => {
+                    const partes = fecha.split('-');
+                    const item = $('<div class="feriado-item">');
+                    item.append($('<div class="feriado-fecha">').text(partes[2] + '/' + partes[1] + '/' + partes[0]));
+                    item.append($('<div class="feriado-motivo">').text(estado.feriados.get(fecha)));
+                    contenedor.append(item);
+                });
+            }
+
+            // ---------------------------------------------------------------
+            // Santoral
+            // ---------------------------------------------------------------
+            async function cargarSantoral() {
+                try {
+                    const datos = await cargarConCache(
+                        'santoral',
+                        CONFIG.apiBase + '/santorales.json',
+                        CONFIG.ttl.santoral
+                    );
+                    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+                        throw new Error('Formato de santoral inesperado');
+                    }
+                    estado.santorales = datos;
+                    mostrarSantoralHoy();
+                } catch (error) {
+                    console.error('No se pudo cargar el santoral', error);
+                    $('#santoral').text('Santoral no disponible');
+                } finally {
+                    mostrarInfoDia();
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // Clima
+            // ---------------------------------------------------------------
+            function lineaClima(etiqueta, valor) {
+                return $('<p>')
+                    .append($('<strong>').text(etiqueta))
+                    .append(document.createTextNode(' ' + valor));
+            }
+
+            function mostrarClima(clima) {
+                if (!clima || typeof clima !== 'object' || clima.temperature === undefined) {
+                    throw new Error('Formato de clima inesperado');
+                }
+                $('#info-clima').empty()
+                    .append($('<div class="temperatura-actual">').text(clima.temperature + '°C'))
+                    .append(lineaClima('Condición:', clima.condition))
+                    .append(lineaClima('Humedad:', clima.humidity + '%'))
+                    .append(lineaClima('Ciudad:', clima.city))
+                    .append(lineaClima('Última actualización:', clima.updated_at))
+                    .append($('<p>').append($('<small>').text('Estación: ' + clima.code)));
+            }
+
+            async function cargarClima() {
+                try {
+                    const datos = await cargarConCache(
+                        'clima-' + CONFIG.estacionClima,
+                        CONFIG.apiBase + '/weather/' + CONFIG.estacionClima + '.json',
+                        CONFIG.ttl.clima
+                    );
+                    mostrarClima(datos);
+                } catch (error) {
+                    console.error('No se pudo cargar el clima', error);
+                    $('#info-clima').empty().append($('<p>').text('No se pudo cargar la información del clima.'));
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // Inicio
+            // ---------------------------------------------------------------
+            $(function () {
+                $('#calendario').datepicker($.extend({}, ES, {
+                    beforeShowDay: verFeriado,
+                    onSelect: verInfoDia,
+                    onChangeMonthYear: cambioMesAnio
+                }));
+                mostrarHoy();
+                cargarFeriadosAnio(new Date().getFullYear());
+                cargarSantoral();
+                cargarClima();
             });
-            if (!feriado) {
-                $("#esferiado").text("Día Hábil :(");
-            }
-            actualizarSantoral(dias[0], dias[1], dias[2]);
-        }
-        function actualizarSantoral(dia, mes, anio) {
-            if (santorales) {
-                var mesesNombre = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-                var mesNombre = mesesNombre[parseInt(mes) - 1];
-                var santoralDia = santorales.data[mesNombre][parseInt(dia) - 1];
-                $("#santorales").text("Santoral del día seleccionado: " + santoralDia);
-            }
-        }
-
-        function mostrarListadoFeriados() {
-            if (infoFeriados.length === 0) {
-                $("#feriados-contenedor").html("<p>No se encontraron feriados para mostrar.</p>");
-                return;
-            }
-
-            infoFeriados.sort(function (a, b) {
-                return a.fecha.localeCompare(b.fecha);
-            });
-
-            var html = "";
-
-            infoFeriados.forEach(function (feriado) {
-                var partesFecha = feriado.fecha.split("-");
-                var fechaFormateada = partesFecha[2] + "/" + partesFecha[1] + "/" + partesFecha[0];
-
-                html += `<div class="feriado-item">
-                    <div class="feriado-fecha">${fechaFormateada}</div>
-                    <div class="feriado-motivo">${feriado.motivo}</div>
-                </div>`;
-            });
-
-            $("#feriados-contenedor").html(html);
-        }
-
-        function mostrarClima(data) {
-            if (!data || data.status !== "success" || !data.data) {
-                $("#info-clima").html("<p>No se pudo cargar la información del clima.</p>");
-                return;
-            }
-
-            var climaData = data.data;
-            var temperatura = climaData.temperature;
-            var condicion = climaData.condition;
-            var humedad = climaData.humidity;
-            var ciudad = climaData.city;
-            var codigo = climaData.code;
-            var actualizadoA = climaData.updated_at;
-
-            var html = `
-                <div class="temperatura-actual">${temperatura}°C</div>
-                <p><strong>Condición:</strong> ${condicion}</p>
-                <p><strong>Humedad:</strong> ${humedad}%</p>
-                <p><strong>Ciudad:</strong> ${ciudad}</p>
-                <p><strong>Última actualización:</strong> ${actualizadoA}</p>
-                <p><small>Estación: ${codigo} (IP: 190.110.102.52)</small></p>
-            `;
-
-            $("#info-clima").html(html);
-        }
+        })();
     </script>
 </body>
 
